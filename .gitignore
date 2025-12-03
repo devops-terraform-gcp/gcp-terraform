@@ -1,0 +1,31 @@
+# Credentials and sensitive files
+*.json
+*.key
+*.pem
+*.pfx
+*.p12
+*.crt
+.env
+.env.local
+.env.*.local
+
+# GCP credentials
+gcp-*.json
+google-cloud-credentials.json
+service-account-key.json
+
+# Terraform sensitive files
+*.tfvars
+!example.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# IDE and OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
