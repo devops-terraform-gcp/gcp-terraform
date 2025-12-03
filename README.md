@@ -13,31 +13,58 @@ Place a GCP service account JSON (example: `gcp-terraform-env-6a63398ebb87.json`
 ## Recommended repo layout
 - terraform/               <- your Terraform configs (current working dir)
 - gcp-terraform-env-6a63398ebb87.json  <- stored outside repo (example: parent folder)
+- .github/workflows/       <- GitHub Actions CI/CD workflows
+
+## Terraform State Management
+This project uses a **remote backend** with Google Cloud Storage (GCS) to store Terraform state:
+```hcl
+terraform {
+  backend "gcs" {
+    bucket = "gcp-terraform-env-tfstate"
+    prefix = "terraform/state"
+  }
+}
+```
+
+### Setting up remote state (one-time setup)
+1. Create the GCS bucket:
+   ```
+   gcloud config set project gcp-terraform-env
+   gsutil mb gs://gcp-terraform-env-tfstate
+   gsutil versioning set on gs://gcp-terraform-env-tfstate
+   ```
+
+2. Initialize Terraform:
+   ```
+   export GOOGLE_APPLICATION_CREDENTIALS="../gcp-terraform-env-6a63398ebb87.json"
+   cd terraform
+   terraform init
+   ```
+
+**Benefits:**
+- State is persistent across local and CI/CD runs
+- Automatic versioning for state recovery
+- Team collaboration without manual state sharing
+- Safe for production environments
 
 ## Secure the credentials
 Add the JSON file to `.gitignore` and never commit it:
 ```
 # .gitignore
-../gcp-terraform-env-6a63398ebb87.json
+*.json
+gcp-*.json
+.env
+.env.local
 ```
 
-## Set credentials (Linux / macOS)
-In the shell where you run Terraform:
-```
-export GOOGLE_APPLICATION_CREDENTIALS="../gcp-terraform-env-6a63398ebb87.json"
-```
+The service account key file should:
+- ✅ Be stored outside the repository
+- ✅ Have restricted file permissions (chmod 400)
+- ✅ Be added to `.gitignore`
+- ✅ Never be committed to version control
+- ✅ Be stored as a GitHub Secret for CI/CD
 
-PowerShell:
-```
-$env:GOOGLE_APPLICATION_CREDENTIALS = "../gcp-terraform-env-6a63398ebb87.json"
-```
 
-Windows CMD:
-```
-set GOOGLE_APPLICATION_CREDENTIALS=..\gcp-terraform-env-6a63398ebb87.json
-```
-
-Note: The path is relative to the working directory where you run Terraform. Use an absolute path for consistency if preferred.
 
 ## Provider example (Terraform)
 The Google provider will automatically use `GOOGLE_APPLICATION_CREDENTIALS`:
@@ -52,23 +79,45 @@ provider "google" {
 1. Set credentials in the same shell:
      ```
      export GOOGLE_APPLICATION_CREDENTIALS="../gcp-terraform-env-6a63398ebb87.json"
+     cd terraform
      ```
-2. Initialize:
-     ```
-     terraform init
-     ```
-3. Plan:
+2. Plan changes:
      ```
      terraform plan -out=tfplan
      ```
-4. Apply:
+3. Apply changes:
      ```
      terraform apply tfplan
      ```
-5. Destroy (when needed):
+4. Destroy infrastructure (when needed):
      ```
      terraform destroy
      ```
+
+## CI/CD Workflows
+This repo includes automated GitHub Actions workflows:
+
+### **CI (Pull Requests)** - `.github/workflows/ci.yml`
+- Validates Terraform syntax
+- Runs `terraform fmt` check
+- Plans changes and comments on PR
+- Blocks merge if validation fails
+
+### **CD (Main branch)** - `.github/workflows/cd.yml`
+- Validates Terraform
+- Plans changes
+- Applies changes automatically on merge
+
+### **Destroy** - `.github/workflows/destroy.yml`
+- Manual trigger only (via GitHub Actions UI)
+- Requires confirmation text ("destroy") to prevent accidents
+- Destroys all managed infrastructure
+
+### GitHub Secrets Required
+Add your service account credentials to GitHub:
+1. Go to **Settings** → **Secrets and variables** → **Actions**
+2. Create secret: `GCP_SA_KEY` = contents of `gcp-terraform-env-6a63398ebb87.json`
+3. Workflows will authenticate automatically using this secret
 
 ## Best practices
 - Use least-privilege IAM roles for the service account.
