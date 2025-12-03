@@ -26,7 +26,7 @@ variable "enabled_apis" {
     "storage-api.googleapis.com",          # Cloud Storage API
     "cloudfunctions.googleapis.com",       # Cloud Functions API
     "cloudbuild.googleapis.com",           # Cloud Build API
-    "cloudrun.googleapis.com",             # Cloud Run API
+    "run.googleapis.com",             # Cloud Run API
     "bigquery.googleapis.com",             # BigQuery API
     "dataflow.googleapis.com",             # Dataflow API
   ]
